@@ -169,19 +169,31 @@ class DescribeCommand extends Command
     }
 
     /**
-     * Print all tasks before or after a task
+     * Print all tasks before or after a task, including the tasks before or after those tasks
+     *
+     * The order is the order of execution, see Workflow::executeTask().
      *
      * @param array<string, mixed> $tasks
      * @param string $output
+     * @param string[] $parentTasks
      */
-    private function printBeforeAfterTasks(array $tasks, string $applicationName, string $task, string $step, &$output): void
+    private function printBeforeAfterTasks(array $tasks, string $applicationName, string $task, string $step, &$output, array $parentTasks = []): void
     {
+        $parentTasks[] = $task;
         foreach (['_', $applicationName] as $name) {
             $label = $name === '_' ? 'for all applications' : 'for application ' . $name;
             if (isset($tasks[$step][$name][$task])) {
                 // 'Task "' . $beforeTask . '" before "' . $task
                 foreach ($tasks[$step][$name][$task] as $beforeAfterTask) {
+                    // Tasks can refer to each other in a cycle
+                    $isCycle = in_array($beforeAfterTask, $parentTasks, true);
+                    if (!$isCycle) {
+                        $this->printBeforeAfterTasks($tasks, $applicationName, $beforeAfterTask, 'before', $output, $parentTasks);
+                    }
                     $output .= '          <success>Task ' . $beforeAfterTask . ' ' . $step . ' ' . $task . '</success> <info>(' . $label . ')</info>' . PHP_EOL;
+                    if (!$isCycle) {
+                        $this->printBeforeAfterTasks($tasks, $applicationName, $beforeAfterTask, 'after', $output, $parentTasks);
+                    }
                 }
             }
         }
