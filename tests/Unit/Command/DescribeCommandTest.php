@@ -167,6 +167,51 @@ Applications:
     }
 
     /**
+     * @test
+     */
+    public function describeShowsPathsOfEachNode(): void
+    {
+        $this->node->setDeploymentPath('/var/www/first');
+        $secondNode = new Node('SecondNode');
+        $secondNode->setHostname('second-hostname');
+        $secondNode->setDeploymentPath('/var/www/second');
+        $secondNode->setReleasesDirectory('versions');
+        $secondNode->setOption('sharedDirectory', 'data');
+
+        $application = new Application('My App');
+        $application->addNode($secondNode);
+
+        self::assertStringContainsString('
+Nodes:
+
+  <success>SecondNode</success> (second-hostname)
+    Deployment path: <success>/var/www/second</success>
+    Releases path: <success>/var/www/second/versions</success>
+    Shared path: <success>/var/www/second/data</success>
+  <success>TestNode</success> (hostname)
+    Deployment path: <success>/var/www/first</success>
+    Releases path: <success>/var/www/first/releases</success>
+    Shared path: <success>/var/www/first/shared</success>
+
+Applications:
+', $this->getDescriptionOfPredefinedApplication($application));
+    }
+
+    /**
+     * @test
+     */
+    public function describeShowsPathOfApplicationForNodeWithoutPath(): void
+    {
+        $application = new Application('My App');
+        $application->setDeploymentPath('/var/www/app');
+
+        self::assertStringContainsString('
+  <success>TestNode</success> (hostname)
+    Deployment path: <success>/var/www/app</success>
+', $this->getDescriptionOfPredefinedApplication($application));
+    }
+
+    /**
      * @throws Exception
      */
     protected function getDescriptionOfPredefinedApplication(Application $application, array $options = []): string
