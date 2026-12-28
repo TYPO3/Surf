@@ -735,4 +735,60 @@ Applications:
           <success>TYPO3\Surf\Task\UnlockDeploymentTask</success> (for application My App)
 ', $this->getDescriptionOfPredefinedApplication(new BaseApplication('My App')));
     }
+
+    /**
+     * @test
+     */
+    public function describeShowsTasksBeforeAndAfterHooksInOrderOfExecution(): void
+    {
+        $this->deployment->onInitialize(function (): void {
+            $this->deployment->getWorkflow()
+                ->addTask('Main', 'test')
+                ->beforeTask('Main', 'Before')
+                ->beforeTask('Before', 'BeforeBefore', $this->application)
+                ->afterTask('Before', 'AfterBefore')
+                ->afterTask('Main', 'After', $this->application)
+                ->beforeTask('After', 'BeforeAfter')
+                ->afterTask('After', 'AfterAfter')
+                ->afterTask('AfterAfter', 'AfterAfterAfter');
+        });
+
+        self::assertStringContainsString('
+      test:
+        tasks:
+          <success>Task BeforeBefore before Before</success> (for application My App)
+          <success>Task Before before Main</success> (for all applications)
+          <success>Task AfterBefore after Before</success> (for all applications)
+          <success>Main</success> (for all applications)
+          <success>Task BeforeAfter before After</success> (for all applications)
+          <success>Task After after Main</success> (for application My App)
+          <success>Task AfterAfter after After</success> (for all applications)
+          <success>Task AfterAfterAfter after AfterAfter</success> (for all applications)
+      switch:
+', $this->getDescriptionOfPredefinedApplication(new Application('My App')));
+    }
+
+    /**
+     * @test
+     */
+    public function describeStopsAtCycleOfHooks(): void
+    {
+        $this->deployment->onInitialize(function (): void {
+            $this->deployment->getWorkflow()
+                ->addTask('Main', 'test')
+                ->beforeTask('Main', 'Main')
+                ->afterTask('Main', 'After')
+                ->afterTask('After', 'Main');
+        });
+
+        self::assertStringContainsString('
+      test:
+        tasks:
+          <success>Task Main before Main</success> (for all applications)
+          <success>Main</success> (for all applications)
+          <success>Task After after Main</success> (for all applications)
+          <success>Task Main after After</success> (for all applications)
+      switch:
+', $this->getDescriptionOfPredefinedApplication(new Application('My App')));
+    }
 }
