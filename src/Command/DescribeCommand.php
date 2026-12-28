@@ -100,6 +100,11 @@ class DescribeCommand extends Command
         $this->output->writeln('Nodes:' . PHP_EOL);
         foreach ($nodes as $node) {
             $this->output->writeln('  <success>' . $node->getName() . '</success> <info>(' . $node->getHostname() . ')</info>');
+            if ($node->getDeploymentPath() !== '') {
+                $this->output->writeln('    <comment>Deployment path</comment>: <success>' . $node->getDeploymentPath() . '</success>');
+                $this->output->writeln('    <comment>Releases path</comment>: <success>' . $node->getReleasesPath() . '</success>');
+                $this->output->writeln('    <comment>Shared path</comment>: <success>' . $node->getSharedPath() . '</success>');
+            }
         }
     }
 
