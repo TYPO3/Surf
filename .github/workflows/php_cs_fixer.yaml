@@ -8,20 +8,15 @@ on:
 
 jobs:
   php-cs-fixer:
+    name: PHP-CS-Fixer
     runs-on: ubuntu-latest
-    # dont run jobs on forks, because we are not allowed to commit
-    # workaround for missing secret in fork PRs - see https://github.com/actions/checkout/issues/298
-    # see https://github.com/rectorphp/rector/commit/d395e1c28b8e6a56711dcc2e10490a82965850e4
-    if: github.event.pull_request.draft == false && github.repository == 'TYPO3/Surf' && github.actor != 'dependabot[bot]'
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          token: ${{ secrets.PHP_CS_FIXER }}
-          ref: ${{ github.head_ref }}
 
-      - uses: shivammathur/setup-php@v2
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
         with:
           php-version: 7.4
           coverage: none # disable xdebug, pcov
@@ -29,10 +24,5 @@ jobs:
       - uses: ramsey/composer-install@v4
 
       - name: Run php-cs-fixer
-        run: vendor/bin/php-cs-fixer fix --diff
+        run: vendor/bin/php-cs-fixer fix --dry-run --show-progress=none
 
-      - name: Commit changed files
-        uses: stefanzweifel/git-auto-commit-action@v7
-        with:
-          commit_message: Apply php-cs-fixer changes
-          branch: ${{ github.head_ref }}
